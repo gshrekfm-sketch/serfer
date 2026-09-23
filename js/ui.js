@@ -31,12 +31,11 @@
   const qProg = q => { const def = data.QUESTS.find(x => x.id === q.id); return { def, v: Math.max(0, Math.min(def.goal, (D().stats[def.stat] || 0) - q.base)) }; };
   const claimable = () => D().quests.list.filter(q => !q.claimed && qProg(q).v >= qProg(q).def.goal).length;
   const giftLeft = () => Math.max(0, D().gift - Date.now());
-  const giftLabel = () => { const gl = giftLeft(), m = Math.ceil(gl / 6e4); return gl ? `Next gift in ${Math.floor(m / 60)}h ${m % 60}m` : `${ic('gift')} Free gift · 3${ic('shell')}`; };
+  const giftLabel = () => { const gl = giftLeft(), m = Math.ceil(gl / 6e4); return gl ? `Next gift in ${Math.floor(m / 60)}h ${m % 60}m` : `${ic('gift')} Free gift · 2${ic('shell')}`; };
 
   // ---------- screens ----------
   const hdr = (title, icon, extra = '') => `<div class="ph"><button class="sec sm icon" data-a="home">${ic('chevron')}</button><h2>${ic(icon)}${title}</h2>${extra}<div class="chips">${chipsHTML()}</div></div>`;
   const st = (icon, val, label) => `<div class="st">${ic(icon)}<b>${val}</b><small>${label}</small></div>`;
-  const SKILL_ART = { acrobat: ['flip', 'blue'], survivor: ['buoy', 'red'], collector: ['magnet', 'gold'] };
   const QUEST_ART = { coins: ['coin', 'gold'], tricks: ['tricks', 'purple'], dist: ['wave', 'blue'], dives: ['wave', 'green'], jumps: ['bolt', 'gold'], runs: ['play', 'red'] };
 
   const S = {
@@ -72,8 +71,9 @@
     up() {
       const d = D();
       const rows = data.SKILLS.map(s => {
-        const lvl = d.skills[s.id], maxed = lvl >= s.max, cost = data.skillCost(lvl), [icon, col] = SKILL_ART[s.id];
-        return `<div class="row"><div class="medal m-${col}">${ic(icon)}</div><div class="info"><div class="t">${s.name}<span class="lvl">Lv ${lvl}/${s.max}</span></div><div class="d">${s.desc}</div>
+        const lvl = d.skills[s.id] || 0, maxed = lvl >= s.max, cost = data.skillCost(s, lvl);
+        const now = lvl ? s.fx(lvl) : 'not upgraded', next = maxed ? '' : ` <span style="color:#8ff0ff">→ ${s.fx(lvl + 1)}</span>`;
+        return `<div class="row"><div class="medal m-${s.col}">${ic(s.icon)}</div><div class="info"><div class="t">${s.name}<span class="lvl">Lv ${lvl}/${s.max}</span></div><div class="d">${s.desc}</div><div class="d" style="opacity:1">${now}${next}</div>
           <div class="pips">${Array.from({ length: s.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</div></div>
           <button class="${d.coins >= cost || maxed ? '' : 'dark'}" data-a="skill" data-id="${s.id}" ${maxed ? 'disabled' : ''}>${maxed ? 'MAX' : `${cost}${ic('coin')}`}</button></div>`;
       }).join('');
@@ -154,7 +154,7 @@
       if (navigator.share) navigator.share({ title: 'Wave Rider', text, url: location.href }).catch(() => {});
       else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + location.href).then(() => toast('Copied to clipboard'));
     },
-    gift() { showAd(() => { D().gift = Date.now() + 4 * 36e5; give({ s: 3 }); audio.sfx.buy(); toast(`+3${ic('shell')}`); show('home'); }); },
+    gift() { showAd(() => { D().gift = Date.now() + 4 * 36e5; give({ s: 2 }); audio.sfx.buy(); toast(`+2${ic('shell')}`); show('home'); }); },
     buy(b) {
       const d = D(), boards = tab === 'boards', it = (boards ? data.BOARDS : data.SKINS).find(x => x.id === b.dataset.id), have = it.cur === 'c' ? d.coins : d.shells;
       if (have < it.price) return toast(`Need ${it.price - have} more ${cur$(it.cur)}`);
@@ -163,9 +163,9 @@
     },
     equip(b) { const d = D(); if (tab === 'boards') d.board = b.dataset.id; else d.skin = b.dataset.id; save.save(); audio.sfx.ui(); show('shop'); },
     skill(b) {
-      const d = D(), s = data.SKILLS.find(x => x.id === b.dataset.id), lvl = d.skills[s.id], cost = data.skillCost(lvl);
+      const d = D(), s = data.SKILLS.find(x => x.id === b.dataset.id), lvl = d.skills[s.id] || 0, cost = data.skillCost(s, lvl);
       if (lvl >= s.max) return; if (d.coins < cost) return toast(`Need ${cost - d.coins} more ${ic('coin')}`);
-      d.coins -= cost; d.skills[s.id]++; save.save(); audio.sfx.buy(); show('up');
+      d.coins -= cost; d.skills[s.id] = lvl + 1; save.save(); audio.sfx.buy(); show('up');
     },
     claim(b) { const q = D().quests.list[+b.dataset.id], { def, v } = qProg(q); if (q.claimed || v < def.goal) return; q.claimed = true; give(def.rew); audio.sfx.buy(); toast(`+${rewardText(def.rew)}`); show('quests'); },
     toggle(b) { const d = D(), k = b.dataset.id; d[k] = !d[k]; save.save(); audio.init(); audio.refresh(); if (k === 'music' && d.music) audio.music(true); show('settings'); },
@@ -174,7 +174,7 @@
   root.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; audio.init(); (A[b.dataset.a] || (() => {}))(b); });
   pb.addEventListener('click', () => { audio.sfx.ui(); game.pause(); });
 
-  game.onMode = m => { if (m === 'paused') show('pause'); else if (m === 'play') show(''); else if (m === 'dying') pb.classList.add('hidden'); };
+  game.onMode = m => { if (m === 'paused') show('pause'); else if (m === 'play') show(''); else if (m === 'dying') pb.classList.add('hidden'); else if (m === 'menu') show('home'); };
   game.onOver = r => { lastOver = r; audio.music(true); show('over', r); };
 
   show('home');

@@ -60,6 +60,13 @@ window.WR = window.WR || {};
       case 'dots': for (let x = -30; x < 44; x += 12) { g.beginPath(); g.arc(x, 0, 2, 0, 7); g.fill(); } break;
       case 'flame': for (let x = -36; x < 40; x += 12) { g.beginPath(); g.moveTo(x, 4); g.quadraticCurveTo(x + 3, -1, x + 6, -7); g.quadraticCurveTo(x + 8, 0, x + 12, 4); g.fill(); } break;
       case 'teeth': for (let x = -36; x < 40; x += 8) { g.beginPath(); g.moveTo(x, -6); g.lineTo(x + 4, 0); g.lineTo(x + 8, -6); g.fill(); } break;
+      case 'zigzag': g.lineWidth = 2.2; g.beginPath(); for (let x = -40, i = 0; x < 58; x += 6, i++) g.lineTo(x, i % 2 ? -2.6 : 2.6); g.stroke(); break;
+      case 'bolt': for (let x = -30; x < 46; x += 24) { g.beginPath(); g.moveTo(x + 2, -6); g.lineTo(x - 4, 0.5); g.lineTo(x, 0.5); g.lineTo(x - 3, 6); g.lineTo(x + 5, -1); g.lineTo(x + 1, -1); g.closePath(); g.fill(); } break;
+      case 'stars': for (let x = -32; x < 48; x += 14) { g.fillRect(x - 3, -.6, 6, 1.4); g.fillRect(x - .7, -3.4, 1.4, 6.8); } break;
+      case 'scales': g.lineWidth = 1.4; for (let r = 0; r < 2; r++) for (let x = -38 + r * 4; x < 56; x += 8) { g.beginPath(); g.arc(x, 2 - r * 4, 4.4, Math.PI, 0); g.stroke(); } break;
+      case 'checker': for (let x = -40, i = 0; x < 58; x += 8, i++) { g.fillRect(x, i % 2 ? -6 : -1, 8, 5); } break;
+      case 'tiger': g.lineWidth = 2.6; for (let x = -38; x < 56; x += 10) { g.beginPath(); g.moveTo(x, -6); g.lineTo(x + 5, 5); g.stroke(); } break;
+      case 'fade': { const fg = g.createLinearGradient(-40, 0, 56, 0); fg.addColorStop(0, 'rgba(255,255,255,0)'); fg.addColorStop(1, c2); g.fillStyle = fg; g.fillRect(-45, -7, 105, 13); break; }
       default: g.fillRect(-40, -1.6, 96, 2.6);
     }
     g.restore();

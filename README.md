@@ -29,7 +29,8 @@ python -m http.server 8771
 - Procedural water (caustics, ripples, foam), day → sunset → night → dawn cycle
 - Chunk-based level generation that gets harder with distance
 - Energy → Boost, combos, tricks, Perfect/Sloppy landings
-- Shop (7 boards, 5 outfits, rarities), upgrades, daily quests, login streak, free gift
+- Shop (16 boards with perks and patterns, 8 outfits, 4 rarities), 9 upgrades with steep cost curves, daily quests, login streak, free gift
+- Near-miss bonus with slow-mo, coin magnet, boost bloom, water reflections and under-water shark bodies
 - Procedural adaptive music and SFX (WebAudio)
 - Progress saved in `localStorage`
 
@@ -50,7 +51,7 @@ js/ui.js        screens and actions
 ROADMAP.md      100-point plan
 ```
 
-Deterministic stepping for tests: `WR.game.step(seconds)` in the console.
+Deterministic stepping for tests in the console: `WR.game.step(seconds)` (update + render) and `WR.game.tick(dt)` (update only).
 
 ## Roadmap
 

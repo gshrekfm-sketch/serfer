@@ -2,9 +2,9 @@ window.WR = window.WR || {};
 (() => {
   const KEY = 'waverider_save_v2';
   const def = () => ({
-    coins: 0, shells: 10, best: 0, bestM: 0,
+    coins: 0, shells: 5, best: 0, bestM: 0,
     boards: ['classic'], board: 'classic', skins: ['kai'], skin: 'kai',
-    skills: { acrobat: 0, survivor: 0, collector: 0 },
+    skills: { acrobat: 0, survivor: 0, collector: 0, treasure: 0, energizer: 0, booster: 0, grip: 0, jump: 0, headstart: 0 },
     sfx: true, music: true, name: 'Rider',
     stats: { runs: 0, dist: 0, tricks: 0, coins: 0, dives: 0, jumps: 0 },
     quests: { day: '', list: [] }, streak: { last: '', n: 0 }, gift: 0,
