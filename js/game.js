@@ -282,8 +282,8 @@ window.WR = window.WR || {};
       const ox = o.wx - S.dist; if (ox < -100 || ox > W) continue;
       const osy = surf(o.wx); let x0, x1, y0, y1, hd;
       if (o.type === 'fin') { hd = true; if (diving) { x0 = ox - 92; x1 = ox + 134; y0 = osy + 5; y1 = osy + 42; } else { x0 = ox - 14; x1 = ox + 16; y0 = osy - 44; y1 = osy + 8; } } // diver hits the whole body
-      else if (o.type === 'log') { x0 = ox - 34; x1 = ox + 34; y0 = osy - 20; y1 = osy + 3; hd = false; }
-      else { const gy = osy - 72 + Math.sin(S.t * 3 + o.ph) * 4; x0 = ox - 20; x1 = ox + 20; y0 = gy - 17; y1 = gy + 17; hd = false; }
+      else if (o.type === 'log') { x0 = ox - 38; x1 = ox + 38; y0 = osy - 16; y1 = osy + 3; hd = false; }
+      else { const gy = osy - 72 + Math.sin(S.t * 3 + o.ph) * 4; x0 = ox - 30; x1 = ox + 30; y0 = gy - 16; y1 = gy + 16; hd = false; }
       if (!o.near && !o.hit && p.invuln <= 0 && SX + 14 > x0 && SX - 14 < x1 && (!diving || hd)) { // grazed it without touching: reward
         const gap = Math.max(y0 - py1, py0 - y1);
         if (gap > 0 && gap < 13) { o.near = true; S.bonus += 40; S.combo++; S.comboT = 3; S.slowT = .32; addEnergy(6); pop('CLOSE CALL! +40', SX + 20, S.y - 96, '#8ff0ff'); audio.sfx.perfect(); }
@@ -469,19 +469,75 @@ window.WR = window.WR || {};
     }
   }
   const GLOW = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), r = x.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(255,225,110,.9)'); r.addColorStop(.4, 'rgba(255,190,50,.35)'); r.addColorStop(1, 'rgba(255,170,0,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); return c; })();
-  function drawGull(ox, gy, ph) {
-    const fl = Math.sin(S.t * 11 + ph), fl2 = Math.sin(S.t * 11 + ph - .7);
-    const wing = (dx, dy, f, col, a) => { g.save(); g.translate(ox + dx, gy + dy); g.globalAlpha = a; g.fillStyle = col; g.strokeStyle = '#10203a'; g.lineWidth = 2; g.lineJoin = 'round';
-      g.beginPath(); g.moveTo(3, -1); g.quadraticCurveTo(-8, -22 * f - 6, -32, -26 * f + 3); g.quadraticCurveTo(-20, -6 * f + 6, -8, 3); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = '#3a4a63'; g.beginPath(); g.moveTo(-32, -26 * f + 3); g.quadraticCurveTo(-24, -12 * f + 2, -19, -8 * f + 4); g.lineTo(-27, -20 * f + 3); g.fill(); g.restore(); };
-    wing(4, -3, fl2, '#dfe8f3', .85);
-    g.save(); g.translate(ox, gy); g.strokeStyle = '#10203a'; g.lineWidth = 2; g.fillStyle = '#fff';
-    g.beginPath(); g.moveTo(-10, 0); g.lineTo(-22, -3 + fl * 2); g.lineTo(-21, 4 + fl * 2); g.closePath(); g.fill(); g.stroke();
-    g.beginPath(); g.ellipse(0, 1, 13, 7, 0, 0, 7); g.fill(); g.stroke();
-    g.beginPath(); g.arc(12, -3, 5.2, 0, 7); g.fill(); g.stroke();
-    g.fillStyle = '#ffb703'; g.beginPath(); g.moveTo(16, -4); g.lineTo(25, -1); g.lineTo(16, 0); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#10203a'; g.beginPath(); g.arc(13.5, -4.5, 1.3, 0, 7); g.fill(); g.restore();
-    wing(0, -2, fl, '#ffffff', 1);
+  function drawGull(ox, gy, ph) { // faces right in local space (caller mirrors it); ~70px long, ~95px wingspan
+    const t = S.t, w = 9, f = Math.sin(t * w + ph), bob = -f * 2.2, O = '#10203a';
+    const wing = (near) => {
+      const k = near ? 1 : .82, up = Math.sin(t * w + ph - (near ? 0 : .35)), lag = Math.sin(t * w + ph - .95 - (near ? 0 : .35));
+      const sx = 3, sy = -3 + bob, wx = sx - 12 * k, wy = sy - (5 + 21 * up) * k;              // shoulder, wrist
+      const tx = wx - (20 - 6 * Math.abs(lag)) * k, ty = wy - (4 + 27 * lag) * k;             // wing tip lags the wrist
+      const bx = sx - 27 * k, by = sy + 4.5; // wide chord at the root                                                    // rear root of the wing
+      g.save(); if (!near) g.globalAlpha = .82;
+      const gr = g.createLinearGradient(sx, sy, tx, ty); gr.addColorStop(0, '#eef3f7'); gr.addColorStop(.5, '#b4c2cf'); gr.addColorStop(.7, '#9aabba'); gr.addColorStop(.74, '#171c24'); gr.addColorStop(1, '#0d1117');
+      g.fillStyle = gr; g.strokeStyle = O; g.lineWidth = 1.5; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(sx + 5 * k, sy + 1); g.quadraticCurveTo(wx + 4, wy + 3, wx, wy); g.quadraticCurveTo((wx + tx) / 2 + 1, (wy + ty) / 2 - 3, tx, ty);
+      for (let i = 1; i <= 4; i++) { const u = i / 4, px = tx + (bx - tx) * u, py = ty + (by - ty) * u, nx = -(by - ty) * .0, sc = (i % 2 ? 6 : -2.5) * k; g.lineTo(px + sc * .4, py + sc); }
+      g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(40,58,80,.45)'; g.lineWidth = 1; g.beginPath(); // feather shafts
+      for (let i = 1; i <= 3; i++) { const u = i / 4; g.moveTo(wx, wy); g.lineTo(tx + (bx - tx) * u, ty + (by - ty) * u); } g.stroke();
+      g.fillStyle = '#f4f7fa'; [[.86, -1], [.92, 1.5]].forEach(([u, d]) => { g.beginPath(); g.arc(wx + (tx - wx) * u + d, wy + (ty - wy) * u + d * .6, 1.3, 0, 7); g.fill(); }); // white wing-tip mirrors
+      g.restore();
+    };
+    g.save(); g.translate(ox, gy);
+    wing(false);
+    // tail fan
+    g.fillStyle = '#fff'; g.strokeStyle = O; g.lineWidth = 1.5; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(-16, -2 + bob * .3); g.lineTo(-33, -5 + f * 1.5 + bob * .3); g.lineTo(-36, 1 + f); g.lineTo(-32, 6 + f * 1.5); g.lineTo(-16, 3 + bob * .3); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(80,100,120,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-18, 0); g.lineTo(-34, 0 + f); g.moveTo(-18, 2); g.lineTo(-32, 5 + f); g.stroke();
+    // tucked legs
+    g.strokeStyle = '#f08a2a'; g.lineWidth = 1.8; g.lineCap = 'round'; g.beginPath(); g.moveTo(3, 6 + bob * .2); g.lineTo(-6, 9); g.moveTo(6, 6 + bob * .2); g.lineTo(-2, 10); g.stroke();
+    // body: white with grey mantle
+    g.save(); g.translate(0, bob * .4); g.rotate(-.06 + f * .03);
+    g.fillStyle = '#fff'; g.strokeStyle = O; g.lineWidth = 1.7; g.beginPath(); g.ellipse(0, 0, 21, 7.8, 0, 0, 7); g.fill();
+    g.save(); g.beginPath(); g.ellipse(0, 0, 21, 7.8, 0, 0, 7); g.clip(); g.fillStyle = '#a9b8c6'; g.beginPath(); g.ellipse(-4, -7, 22, 7.5, 0, 0, 7); g.fill(); g.restore();
+    g.beginPath(); g.ellipse(0, 0, 21, 7.8, 0, 0, 7); g.stroke();
+    // neck + head
+    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(15, -3, 8, 5.5, -.35, 0, 7); g.fill();
+    g.beginPath(); g.arc(21, -5.5, 5.6, 0, 7); g.fill(); g.stroke();
+    // bill (yellow, hooked tip, red spot)
+    g.fillStyle = '#ffc21a'; g.beginPath(); g.moveTo(25.5, -7); g.lineTo(34.5, -5); g.quadraticCurveTo(35.5, -3.5, 33.5, -3); g.lineTo(26, -2.4); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#e0362a'; g.beginPath(); g.arc(31.4, -3.6, 1, 0, 7); g.fill();
+    // eye
+    g.fillStyle = '#f6d84a'; g.beginPath(); g.arc(22.5, -7.2, 2.1, 0, 7); g.fill(); g.fillStyle = '#0a1420'; g.beginPath(); g.arc(22.9, -7.2, 1.2, 0, 7); g.fill();
+    g.restore();
+    wing(true);
+    g.restore();
+  }
+  function drawLog(ox, y, t, ph) { // weathered driftwood: bent trunk, bark, knots, branch stub, moss, ring-cut end. Lower half sinks under the water layer.
+    let sd = Math.floor(ph * 1000) + 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    const bob = Math.sin(t * 2.6 + ph) * 1.8;
+    g.save(); g.translate(ox, y - 1 + bob); g.rotate(Math.sin(t * 1.7 + ph) * .05 - .02);
+    const trunk = () => { g.beginPath(); g.moveTo(-40, -7); g.bezierCurveTo(-24, -15, 18, -15, 41, -9); g.lineTo(41, 9); g.bezierCurveTo(20, 15, -25, 15, -40, 8);
+      g.lineTo(-45, 4); g.lineTo(-42, 0); g.lineTo(-46, -3); g.closePath(); };
+    // branch stub behind the trunk
+    g.fillStyle = '#5a3d20'; g.strokeStyle = '#10203a'; g.lineWidth = 2; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(-19, -10); g.lineTo(-13, -11); g.lineTo(-10, -22); g.lineTo(-17, -24); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#d9b98a'; g.beginPath(); g.ellipse(-13.5, -23, 3.6, 1.8, -.25, 0, 7); g.fill(); g.stroke();
+    // trunk body
+    trunk(); const bg = g.createLinearGradient(0, -15, 0, 15); bg.addColorStop(0, '#b0865a'); bg.addColorStop(.35, '#7d5a37'); bg.addColorStop(.7, '#4f3520'); bg.addColorStop(1, '#2c1c0e');
+    g.fillStyle = bg; g.fill(); g.strokeStyle = '#10203a'; g.lineWidth = 2.4; g.stroke();
+    g.save(); trunk(); g.clip();
+    for (let i = 0; i < 20; i++) { const yy = -13 + rnd() * 24, x0 = -44 + rnd() * 84, L = 10 + rnd() * 26; g.strokeStyle = `rgba(35,20,8,${.25 + rnd() * .35})`; g.lineWidth = .8 + rnd() * 1.2; g.beginPath(); g.moveTo(x0, yy); g.quadraticCurveTo(x0 + L / 2, yy + (rnd() - .5) * 3, x0 + L, yy + (rnd() - .5) * 2); g.stroke(); }
+    for (let i = 0; i < 9; i++) { const yy = -12 + rnd() * 7, x0 = -42 + rnd() * 80; g.strokeStyle = `rgba(230,190,130,${.22 + rnd() * .2})`; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, yy); g.lineTo(x0 + 8 + rnd() * 14, yy + (rnd() - .5) * 1.5); g.stroke(); }
+    for (let i = 0; i < 4; i++) { g.strokeStyle = 'rgba(30,18,8,.55)'; g.lineWidth = 1.2; const cx = -30 + i * 20 + rnd() * 6; g.beginPath(); g.moveTo(cx, -12); g.quadraticCurveTo(cx + 3, -2, cx - 1, 9); g.stroke(); }
+    [[-24, -2, 4.5, 3.2], [16, 2, 3.6, 2.6]].forEach(([kx, ky, rx, ry]) => { g.fillStyle = '#3a2412'; g.beginPath(); g.ellipse(kx, ky, rx, ry, 0, 0, 7); g.fill(); g.strokeStyle = '#6a4a2a'; g.lineWidth = 1; g.beginPath(); g.ellipse(kx, ky, rx * .55, ry * .55, 0, 0, 7); g.stroke(); });
+    g.fillStyle = 'rgba(96,150,58,.85)'; [[-8, -11, 9, 3.2], [24, -10, 7, 2.6], [-33, -8, 5, 2.4]].forEach(([mx, my, rx, ry]) => { g.beginPath(); g.ellipse(mx, my, rx, ry, 0, 0, 7); g.fill(); });
+    g.fillStyle = 'rgba(150,200,90,.6)'; [[-10, -12.2, 4, 1.2], [23, -11.2, 3, 1]].forEach(([mx, my, rx, ry]) => { g.beginPath(); g.ellipse(mx, my, rx, ry, 0, 0, 7); g.fill(); });
+    g.restore();
+    // sawn end with growth rings
+    g.fillStyle = '#e2c28f'; g.strokeStyle = '#10203a'; g.lineWidth = 2; g.beginPath(); g.ellipse(41, 0, 5.4, 9.8, 0, 0, 7); g.fill(); g.stroke();
+    g.strokeStyle = '#a57e4c'; g.lineWidth = 1; for (let r = 1; r <= 3; r++) { g.beginPath(); g.ellipse(41, 0, 5.4 * r / 3.6, 9.8 * r / 3.6, 0, 0, 7); g.stroke(); }
+    g.strokeStyle = '#7a5a34'; g.beginPath(); g.moveTo(41, 0); g.lineTo(44.8, -4); g.stroke();
+    g.restore();
   }
   function drawObs() {
     for (const o of S.obs) {
@@ -499,15 +555,7 @@ window.WR = window.WR || {};
         g.fillStyle = '#ffffffd0'; g.beginPath(); g.ellipse(ox, y + 5, 28, 4, 0, 0, 7); g.fill();
         g.fillStyle = '#ffffff90'; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(ox - 26 + k * 13 + Math.sin(t * 3 + k) * 2, y + 8 + (k % 2) * 3, 2.2, 0, 7); g.fill(); }
       } else if (o.type === 'log') {
-        const bob = Math.sin(t * 3 + o.ph) * 2, rot = Math.sin(t * 2 + o.ph) * .07;
-        g.save(); g.translate(ox, y - 6 + bob); g.rotate(rot);
-        g.fillStyle = '#8b5a2b'; g.strokeStyle = '#10203a'; g.lineWidth = 2.4; g.beginPath(); g.roundRect(-37, -11, 74, 19, 8); g.fill(); g.stroke();
-        const bg = g.createLinearGradient(0, -11, 0, 8); bg.addColorStop(0, '#c08a4c'); bg.addColorStop(.45, '#8b5a2b'); bg.addColorStop(1, '#5a3817'); g.fillStyle = bg; g.beginPath(); g.roundRect(-35, -9.5, 70, 16, 7); g.fill();
-        g.strokeStyle = '#4a2c10'; g.lineWidth = 1.4; for (let k = -22; k <= 22; k += 15) { g.beginPath(); g.moveTo(k, -8); g.quadraticCurveTo(k + 3, -1, k, 6); g.stroke(); }
-        g.fillStyle = '#e0bd88'; g.strokeStyle = '#10203a'; g.lineWidth = 2; g.beginPath(); g.ellipse(37, -1, 4.6, 9, 0, 0, 7); g.fill(); g.stroke();
-        g.strokeStyle = '#8b5a2b'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(37, -1, 2.2, 5, 0, 0, 7); g.stroke();
-        g.restore();
-        g.fillStyle = '#ffffffc0'; g.beginPath(); g.ellipse(ox, y + 3 + bob, 44, 4.5, 0, 0, 7); g.fill();
+        drawLog(ox, y, t, o.ph);
       } else { g.save(); g.translate(ox, y - 72 + Math.sin(t * 3 + o.ph) * 4); g.scale(-1, 1); drawGull(0, 0, o.ph); g.restore(); }
     }
   }
@@ -538,7 +586,13 @@ window.WR = window.WR || {};
   function drawObsUnder() { // shark bodies glimpsed under the surface (drawn over the water)
     g.save(); waterPath(0, 0); g.clip();
     for (const o of S.obs) {
-      if (o.type !== 'fin') continue; const ox = o.wx - S.dist; if (ox < -160 || ox > W + 160) continue;
+      const ox = o.wx - S.dist; if (ox < -160 || ox > W + 160) continue;
+      if (o.type === 'log') { const y = surf(o.wx), br = Math.sin(S.t * 2.6 + o.ph) * 1.8;
+        g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(ox, y + 2 + br, 46, 3.6, 0, 0, 7); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.6; for (let k = 0; k < 2; k++) { const ph = (S.t * .6 + k * .5 + o.ph) % 1; g.globalAlpha = 1 - ph; g.beginPath(); g.ellipse(ox, y + 4, 44 + ph * 24, 4 + ph * 3, 0, 0, 7); g.stroke(); } g.globalAlpha = 1;
+        g.fillStyle = 'rgba(4,24,50,.22)'; g.beginPath(); g.ellipse(ox, y + 15, 42, 6, 0, 0, 7); g.fill(); // underwater shadow
+        continue; }
+      if (o.type !== 'fin') continue;
       drawShark(ox, surf(o.wx), S.t, o.ph);
     }
     g.restore();
