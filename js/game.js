@@ -45,6 +45,7 @@ window.WR = window.WR || {};
     hard: [[['fin', 0], ['fin', 1.15], ['gull', 1.2], ['fin', 1.2]], [['gull', 0], ['gull', 1.1], ['fin', 1.25], ['fin', 1.1]], [['log', 0], ['gull', 1.1], ['fin', 1.2], ['gull', 1.1], ['log', 1.2]]],
   };
   const pick = a => a[(Math.random() * a.length) | 0];
+  const APPROACH = { gull: 150, fin: 75, log: 0 }; // px/s toward the rider, on top of world scroll
   function spawnChunk() {
     const d = S.dist, sp = S.speed, r = Math.random();
     let x = S.nextX;
@@ -61,7 +62,9 @@ window.WR = window.WR || {};
     const kind = rr < rHard ? 'hard' : rr < rHard + rMed ? 'medium' : 'easy';
     for (const [type, gap] of pick(CH[kind])) {
       x += gap * sp;
-      S.obs.push({ type, wx: x, hit: false, ph: Math.random() * 6 });
+      // own approach speed on top of the scrolling world; spawn further out so it still arrives at the designed time
+      const v = APPROACH[type], wx = S.dist + (x - S.dist) * (1 + v / sp);
+      S.obs.push({ type, wx, v, hit: false, ph: Math.random() * 6 });
       if (type === 'gull') for (let i = -1; i <= 1; i++) S.coinsL.push({ wx: x + i * 50, h: -22 });
       else for (let i = -1; i <= 1; i++) S.coinsL.push({ wx: x + i * 46, h: 78 - Math.abs(i) * 26 });
     }
@@ -245,6 +248,7 @@ window.WR = window.WR || {};
     if (!S.air) S.speed += (base * mul - S.speed) * Math.min(1, dt * 3); else S.speed += (base - S.speed) * Math.min(1, dt * .8);
     if (p.stumble > 0) { p.stumble -= dt; S.speed *= Math.pow(.6, dt); }
     S.dist += S.speed * dt; ensure();
+    for (const o of S.obs) o.wx -= (o.v || 0) * dt; // gulls fly and sharks swim toward the rider
     S.obs = S.obs.filter(o => o.wx > S.dist - 200); S.coinsL = S.coinsL.filter(c => c.wx > S.dist - 100);
     bumps = bumps.filter(b => b.x > S.dist - 500);
     audio.intensity((S.speed - 300) / 420 + (S.boost > 0 ? .25 : 0));
@@ -340,13 +344,27 @@ window.WR = window.WR || {};
     const t = S.t, gr = g.createLinearGradient(0, 0, 0, BASE); gr.addColorStop(0, PL.top); gr.addColorStop(1, PL.bot);
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
     if (PL.stars > .02) { g.fillStyle = '#fff'; for (const [x, y, ph] of stars) { g.globalAlpha = PL.stars * (.5 + .5 * Math.sin(t * 2 + ph)); g.fillRect(x, y, 2, 2); } g.globalAlpha = 1; }
-    g.fillStyle = PL.sun; g.globalAlpha = .28; g.beginPath(); g.arc(740, PL.sunY, PL.sr * 1.7, 0, 7); g.fill(); g.globalAlpha = 1;
-    g.beginPath(); g.arc(740, PL.sunY, PL.sr, 0, 7); g.fill();
+    // sun / moon: rotating rays, breathing halo, soft lens-flare trail
+    const sx0 = 740, sy0 = PL.sunY, day = 1 - PL.stars, pulse = 1 + Math.sin(t * 1.6) * .05;
+    if (day > .05) {
+      g.save(); g.translate(sx0, sy0); g.rotate(t * .07);
+      for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); const l = PL.sr * (2.6 + Math.sin(t * .9 + i * 1.7) * .5); g.fillStyle = withA(PL.sun, .11 * day); g.beginPath(); g.moveTo(PL.sr * .9, -PL.sr * .13); g.lineTo(l, -PL.sr * .04); g.lineTo(l, PL.sr * .04); g.lineTo(PL.sr * .9, PL.sr * .13); g.fill(); }
+      g.restore();
+    }
+    const hg = g.createRadialGradient(sx0, sy0, PL.sr * .6, sx0, sy0, PL.sr * 2.6 * pulse); hg.addColorStop(0, withA(PL.sun, .5)); hg.addColorStop(.35, withA(PL.sun, .16)); hg.addColorStop(1, withA(PL.sun, 0));
+    g.fillStyle = hg; g.beginPath(); g.arc(sx0, sy0, PL.sr * 2.6 * pulse, 0, 7); g.fill();
+    const dg = g.createRadialGradient(sx0 - PL.sr * .25, sy0 - PL.sr * .25, 2, sx0, sy0, PL.sr * (1 + Math.sin(t * 2.2) * .015)); dg.addColorStop(0, '#ffffff'); dg.addColorStop(.55, PL.sun); dg.addColorStop(1, withA(PL.sun, .92));
+    g.fillStyle = dg; g.beginPath(); g.arc(sx0, sy0, PL.sr * (1 + Math.sin(t * 2.2) * .015), 0, 7); g.fill();
+    if (PL.stars > .5) { g.fillStyle = 'rgba(120,130,170,.28)'; [[-8, -6, 6], [7, 5, 4.5], [-2, 10, 3]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(sx0 + dx, sy0 + dy, r, 0, 7); g.fill(); }); }
+    if (day > .3) { g.globalCompositeOperation = 'lighter'; [[.32, 16, .10], [.55, 10, .08], [.8, 22, .06]].forEach(([k, r, a], i) => { const fx = sx0 + (W / 2 - sx0) * k * 1.6 + Math.sin(t * .5 + i) * 6, fy = sy0 + (BASE * .55 - sy0) * k * 1.6; g.fillStyle = withA(PL.sun, a * day); g.beginPath(); g.arc(fx, fy, r, 0, 7); g.fill(); }); g.globalCompositeOperation = 'source-over'; }
     g.fillStyle = PL.cloud;
     for (let i = 0; i < 6; i++) { const x = ((i * 230 - S.dist * .04 - t * 7) % (W + 240) + W + 240) % (W + 240) - 120, y = 60 + (i * 47) % 130; g.beginPath(); g.ellipse(x, y, 64, 15, 0, 0, 7); g.ellipse(x + 34, y - 9, 42, 15, 0, 0, 7); g.ellipse(x - 30, y - 5, 30, 11, 0, 0, 7); g.fill(); }
-    // birds
-    g.strokeStyle = PL.stars > .5 ? '#0000' : '#20304f99'; g.lineWidth = 2; g.lineCap = 'round';
-    for (let i = 0; i < 4; i++) { const x = ((i * 300 + 100 - S.dist * .07 - t * 30) % (W + 200) + W + 200) % (W + 200) - 100, y = 120 + i * 24 + Math.sin(t + i) * 6, f = Math.sin(t * 9 + i) * 4; g.beginPath(); g.moveTo(x - 9, y - f); g.quadraticCurveTo(x - 4, y - 5, x, y); g.quadraticCurveTo(x + 4, y - 5, x + 9, y - f); g.stroke(); }
+    // birds: flapping flock flying toward the rider (leftwards)
+    g.strokeStyle = PL.stars > .5 ? '#0000' : '#1c2c4acc'; g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let i = 0; i < 7; i++) {
+      const sp = 70 + (i % 4) * 22, x = ((i * 233 + 700 - t * sp - S.dist * .06) % (W + 240) + W + 240) % (W + 240) - 120, y = 110 + (i % 4) * 26 + Math.sin(t * 1.3 + i * 2) * 9, f = Math.sin(t * (7 + i % 3) + i), sz = 1 + (i % 3) * .25;
+      g.beginPath(); g.moveTo(x - 11 * sz, y - 6 * f * sz); g.quadraticCurveTo(x - 5 * sz, y - (4 + 5 * f) * sz, x, y); g.quadraticCurveTo(x + 5 * sz, y - (4 + 5 * f) * sz, x + 11 * sz, y - 6 * f * sz); g.stroke();
+    }
     // far low-poly islands (two layers)
     for (let L = 0; L < 2; L++) {
       g.fillStyle = L ? PL.far : mix(PL.far, PL.bot, .35); g.beginPath(); g.moveTo(0, BASE);
@@ -476,6 +494,7 @@ window.WR = window.WR || {};
         g.fillStyle = '#7f92a6'; g.beginPath(); g.moveTo(-2, -50); g.quadraticCurveTo(8, -24, 24, 0); g.lineTo(7, 0); g.quadraticCurveTo(4, -22, -2, -50); g.fill();
         g.strokeStyle = '#ffffff55'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-6, -30); g.quadraticCurveTo(-10, -14, -14, -4); g.stroke();
         g.restore();
+        g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(ox + 14, y + 4); g.quadraticCurveTo(ox + 50, y + 2 + Math.sin(t * 6 + o.ph), ox + 88, y - 3); g.moveTo(ox + 14, y + 6); g.quadraticCurveTo(ox + 50, y + 9, ox + 88, y + 14); g.stroke();
         g.fillStyle = '#ffffffd0'; g.beginPath(); g.ellipse(ox, y + 5, 28, 4, 0, 0, 7); g.fill();
         g.fillStyle = '#ffffff90'; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(ox - 26 + k * 13 + Math.sin(t * 3 + k) * 2, y + 8 + (k % 2) * 3, 2.2, 0, 7); g.fill(); }
       } else if (o.type === 'log') {
@@ -488,7 +507,7 @@ window.WR = window.WR || {};
         g.strokeStyle = '#8b5a2b'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(37, -1, 2.2, 5, 0, 0, 7); g.stroke();
         g.restore();
         g.fillStyle = '#ffffffc0'; g.beginPath(); g.ellipse(ox, y + 3 + bob, 44, 4.5, 0, 0, 7); g.fill();
-      } else drawGull(ox, y - 72 + Math.sin(t * 3 + o.ph) * 4, o.ph);
+      } else { g.save(); g.translate(ox, y - 72 + Math.sin(t * 3 + o.ph) * 4); g.scale(-1, 1); drawGull(0, 0, o.ph); g.restore(); }
     }
   }
   function drawObsUnder() { // shark bodies glimpsed under the surface (drawn over the water)
