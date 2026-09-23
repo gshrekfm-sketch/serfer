@@ -191,8 +191,9 @@ window.WR = window.WR || {};
     // shadow
     g.fillStyle = '#0006'; g.beginPath(); g.ellipse(cx, fy + 10, w * (opts.only === 'board' ? .27 : .17), 8, 0, 0, 7); g.fill();
     const sk = WR.data.skin(opts.skin), bd = WR.data.board(opts.board);
-    if (opts.only === 'board') draw(g, { x: cx - 10, y: cy + 14, rot: -.2, pose: POSES.idle, skin: sk, board: bd, scale: 2.7, hideBody: true });
-    else draw(g, { x: cx, y: fy + 2, pose: POSES.ride, skin: sk, board: bd, scale: 2.25 });
+    // rider standing on the board, scaled so the whole board is visible and centred
+    if (opts.only === 'board') { g.fillStyle = col + '55'; g.beginPath(); g.ellipse(cx + 6, fy + 4, w * .36, 10, 0, 0, 7); g.fill(); }
+    draw(g, { x: cx - 8, y: fy - 1, pose: POSES.ride, skin: sk, board: bd, scale: opts.only === 'board' ? 2.15 : 2.1 });
   }
   WR.char = { POSES, lerpPose, draw, preview };
 })();

@@ -24,6 +24,7 @@ python -m http.server 8771
 
 ## Features
 
+- Landscape and **portrait phone mode** (layout, HUD and menus adapt; rotating mid-run pauses the game)
 - Wave-riding physics: the board follows the water at nose and tail, launches off kickers, lands with squash and pitch bounce
 - Skeletal 2D rider with IK legs and arms, pose blending, 5 outfits
 - Procedural water (caustics, ripples, foam), day → sunset → night → dawn cycle
