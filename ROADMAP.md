@@ -18,12 +18,12 @@ Legend: ✅ in build v0.2 · 🔜 next sprint · ⬜ later
 11. ⬜ Ramp waves that launch the rider
 12. ⬜ Driftwood / rail grind trick
 13. ⬜ Barrel (tube) sections with bonus for riding inside
-14. ⬜ Tsunami chase event (outrun the wall)
+14. ✅ Tsunami chase event (outrun the wall)
 15. ⬜ Giant-shark boss chase every 1000 m
 16. ⬜ Dolphin boost rings
 17. ⬜ New obstacles: jellyfish, sea mines, whirlpool, kayak, iceberg
 18. ⬜ Milestone flags every 500 m with rewards
-19. ⬜ Storm weather (lightning, rain, fog)
+19. ✅ Storm weather (lightning, rain, fog)
 20. ⬜ Dynamic difficulty (auto-ease after 3 quick deaths)
 
 ## B. Controls & game feel
@@ -50,7 +50,7 @@ Legend: ✅ in build v0.2 · 🔜 next sprint · ⬜ later
 39. 🔜 Companion pets (seagull, turtle, dolphin)
 40. ⬜ 50+ boards, 30+ outfits
 41. ⬜ Trail effects (fire, neon, bubbles, stars)
-42. ⬜ Biomes: tropical, arctic, neon city, volcano, space ocean
+42. ✅ Biomes: tropical, storm, arctic, volcano, neon harbor (space ocean later)
 43. ⬜ Water reflections + soft shadow under the rider
 44. ⬜ Move rendering to PixiJS/WebGL (batching, filters)
 45. ⬜ Sprite atlas + asset streaming

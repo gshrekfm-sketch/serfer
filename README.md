@@ -31,6 +31,8 @@ python -m http.server 8771
 - Chunk-based level generation that gets harder with distance
 - Energy → Boost, combos, tricks, Perfect/Sloppy landings
 - Shop (16 boards with perks and patterns, 8 outfits, 4 rarities), 9 upgrades with steep cost curves, daily quests, login streak, free gift
+- **5 biomes** (Tropical Bay, Storm Coast, Arctic Sea, Volcano Reef, Neon Harbor) with their own scenery, weather, wave shapes and obstacles; smooth cross-fades between them
+- **Events**: tsunami chase, lightning storm, volcanic eruption, whale jump, kickers and coin rain, with title banners
 - Near-miss bonus with slow-mo, coin magnet, boost bloom, water reflections and under-water shark bodies
 - Procedural adaptive music and SFX (WebAudio)
 - Progress saved in `localStorage`

@@ -17,12 +17,13 @@
   <div id="ui" class="ui"></div>
   <div id="toast"></div>
 </div></div>
-<script src="js/save.js"></script>
-<script src="js/data.js"></script>
-<script src="js/icons.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/char.js"></script>
-<script src="js/game.js"></script>
-<script src="js/ui.js"></script>
+<script>
+// Cache-busting: a fresh stamp on localhost, a fixed release number in production (bump GAME_VERSION on every deploy).
+(function () {
+  var GAME_VERSION = '0.7.0', v = /^(localhost|127\.|\[::1\])/.test(location.hostname) ? Date.now() : GAME_VERSION;
+  var css = document.querySelector('link[href^="css/style.css"]'); if (css) css.href = 'css/style.css?v=' + v;
+  ['save', 'data', 'icons', 'audio', 'char', 'game', 'ui'].forEach(function (n) { document.write('<script src="js/' + n + '.js?v=' + v + '"><\/script>'); });
+})();
+</script>
 </body>
 </html>

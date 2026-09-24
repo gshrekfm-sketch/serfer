@@ -40,6 +40,9 @@ window.WR = window.WR || {};
     dive: () => on() && (noise(.25, .07, 900, 'lowpass'), tone(280, .2, 'sine', .05, -170)),
     ui: () => on() && tone(660, .06, 'triangle', .05, 120),
     buy: () => on() && (tone(660, .09, 'triangle', .06, 0), tone(990, .16, 'triangle', .06, 0)),
+    thunder: () => on() && (noise(1.5, .16, 200, 'lowpass'), tone(62, 1.1, 'sawtooth', .06, -20)),
+    zap: () => on() && (noise(.28, .16, 3200, 'bandpass'), tone(1400, .18, 'sawtooth', .05, -1000)),
+    boom: () => on() && (noise(.5, .18, 260, 'lowpass'), tone(80, .4, 'sine', .12, -50)),
     perfect: () => on() && (tone(700, .08, 'sine', .06, 0), tone(1050, .14, 'sine', .06, 0)),
   };
   const CH = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 66]];
