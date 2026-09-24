@@ -1,4 +1,5 @@
 window.WR = window.WR || {};
+(WR.ver = WR.ver || {}).char = '0.7.1';
 // 2D skeletal rider: hip position is solved from a crouch value, legs/arms use two-bone IK,
 // poses are plain number bags so they can be blended with lerpPose().
 (() => {

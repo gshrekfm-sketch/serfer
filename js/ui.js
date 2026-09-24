@@ -1,3 +1,4 @@
+(WR.ver = WR.ver || {}).ui = '0.7.1';
 (() => {
   const { save, data, audio, char, game, ic } = WR;
   const $ = id => document.getElementById(id);
@@ -180,4 +181,15 @@
   show('home');
   setTimeout(maybeStreak, 400);
   setInterval(() => { if (cur === 'home' && giftLeft() > 0) { const b = root.querySelector('[data-a="gift"]'); if (b) b.innerHTML = giftLabel(); } }, 15000);
+})();
+
+// If the browser served a mix of old and new files (aggressive caching), say so instead of behaving strangely.
+(() => {
+  const v = WR.ver, all = Object.values(v), want = document.documentElement.dataset.build || all[0];
+  if (Object.keys(v).length < 7 || all.some(x => x !== want)) {
+    const bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#d92c50;color:#fff;font:600 14px system-ui;padding:10px 14px;text-align:center';
+    bar.innerHTML = 'Some game files are out of date. <button style="margin-left:8px;padding:4px 12px;border-radius:8px;border:0;font-weight:700;cursor:pointer" onclick="location.href=location.pathname+\'?r=\'+Date.now()">Reload</button>';
+    document.body.appendChild(bar); console.warn('[WaveRider] version mismatch', v);
+  }
 })();

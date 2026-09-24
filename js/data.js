@@ -1,4 +1,5 @@
 window.WR = window.WR || {};
+(WR.ver = WR.ver || {}).data = '0.7.1';
 (() => {
   // cur: 'c' = coins, 's' = shells. Perk keys read by game.js: coin, trick, energy, magnet, survive, boost (extra boost seconds)
   const BOARDS = [

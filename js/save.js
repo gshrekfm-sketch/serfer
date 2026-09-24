@@ -1,4 +1,5 @@
 window.WR = window.WR || {};
+(WR.ver = WR.ver || {}).save = '0.7.1';
 (() => {
   const KEY = 'waverider_save_v2';
   const def = () => ({

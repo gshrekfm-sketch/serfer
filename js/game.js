@@ -1,4 +1,5 @@
 window.WR = window.WR || {};
+(WR.ver = WR.ver || {}).game = '0.7.1';
 (() => {
   const { save, data, audio, char } = WR;
   let W = 960, H = 540, SX = 250, BASE = 392, portrait = false, safeTop = 0, VMAX = 720, S = null;
@@ -18,6 +19,7 @@ window.WR = window.WR || {};
   }
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 120));
   if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(cv); // catches every layout change, not just window events
+  for (const k of ['jump', 'land', 'coin', 'trick', 'crash', 'boost', 'dive', 'ui', 'buy', 'perfect', 'thunder', 'zap', 'boom']) if (!audio.sfx[k]) audio.sfx[k] = () => {};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const wrap = (x, m) => ((x % m) + m) % m;
 
@@ -878,7 +880,7 @@ window.WR = window.WR || {};
       return;
     }
     char.draw(g, riderProps());
-    if (S.boost > 0) { g.strokeStyle = `rgba(255,210,63,${.35 + .2 * Math.sin(S.t * 12)})`; g.lineWidth = 4; g.beginPath(); g.arc(SX, S.y - 34, 50, 0, 7); g.stroke(); }
+    if (S.boost > 0 && S.mode === 'play') { g.strokeStyle = `rgba(255,210,63,${.35 + .2 * Math.sin(S.t * 12)})`; g.lineWidth = 4; g.beginPath(); g.arc(SX, S.y - 34, 50, 0, 7); g.stroke(); }
   }
   function pill(x, y, w, h) {
     g.fillStyle = '#0b2a4ab0'; g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fill();
@@ -932,7 +934,7 @@ window.WR = window.WR || {};
     for (const q of S.pops) { g.globalAlpha = 1 - (q.t / 1.1) ** 2; g.textAlign = 'center'; g.font = '700 24px Fredoka,system-ui'; g.lineWidth = 5; g.strokeStyle = '#0a3a5a'; const y = q.y - q.t * 44; g.strokeText(q.txt, q.x, y); g.fillStyle = q.col; g.fillText(q.txt, q.x, y); g.globalAlpha = 1; }
   }
   function render() {
-    g.setTransform(scale, 0, 0, scale, 0, 0);
+    resetCtx(); g.setTransform(scale, 0, 0, scale, 0, 0);
     PL = palette();
     g.save();
     if (S.shake > 0) g.translate((Math.random() - .5) * 9 * (S.shake / .35), (Math.random() - .5) * 9 * (S.shake / .35));
@@ -956,10 +958,18 @@ window.WR = window.WR || {};
     if (S.mode === 'play' || S.mode === 'paused') drawHUD();
   }
 
+  let errCount = 0;
+  function report(where, e) { if (errCount++ < 5) console.error(`[WaveRider] ${where} error`, e); }
+  function resetCtx() { // wipe leaked state (composite mode, alpha, clip, unbalanced save/restore) so one exception cannot make everything glow
+    if (g.reset) g.reset(); else { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.shadowBlur = 0; g.filter = 'none'; g.setLineDash([]); }
+  }
   let last = performance.now();
   function frame(now) {
     const dt = clamp((now - last) / 1000, 0, .033); last = now; // first rAF timestamp can precede `last`
-    try { update(dt); render(); } finally { requestAnimationFrame(frame); } // never let one bad frame kill the loop
+    // update and render fail independently: a bug in one must not freeze the picture or leave the canvas in a broken state
+    try { update(dt); } catch (e) { report('update', e); }
+    try { render(); } catch (e) { report('render', e); }
+    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 

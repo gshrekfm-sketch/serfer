@@ -1,4 +1,5 @@
 window.WR = window.WR || {};
+(WR.ver = WR.ver || {}).icons = '0.7.1';
 // Vector icon set. Gradients live in one hidden <defs> sprite so every icon can reuse them.
 (() => {
   const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>

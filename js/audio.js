@@ -1,4 +1,5 @@
 window.WR = window.WR || {};
+(WR.ver = WR.ver || {}).audio = '0.7.1';
 (() => {
   let ac = null, master, sfxG, musG, noiseBuf, ambience, timer = null, nextT = 0, step = 0, inten = 0, musicOn = false;
   const save = () => WR.save.d;

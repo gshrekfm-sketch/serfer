@@ -4,10 +4,10 @@ Endless surf runner for the browser. Jump, dive under gulls, land tricks, collec
 
 ## Play locally
 
-Open `index.html` in a browser, or serve the folder:
+Open `index.html` in a browser, or serve the folder. `serve.py` disables caching so an old cached file can never mix with new ones (the game also shows a red "reload" bar if it ever detects mismatched files):
 
 ```bash
-python -m http.server 8771
+python serve.py 8771      # static server with no-cache headers (recommended)
 # then open http://localhost:8771
 ```
 
