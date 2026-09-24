@@ -152,8 +152,8 @@
     x2() { if (x2Used || !lastOver) return; showAd(() => { x2Used = true; give({ c: lastOver.earn }); toast(`+${lastOver.earn}${ic('coin')} bonus!`); const b = $('x2'); if (b) { b.disabled = true; b.innerHTML = ic('check') + 'Doubled'; } }); },
     share() {
       const text = `I scored ${lastOver ? lastOver.score : D().best} in Wave Rider! Can you beat me?`;
-      if (navigator.share) navigator.share({ title: 'Wave Rider', text, url: location.href }).catch(() => {});
-      else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + location.href).then(() => toast('Copied to clipboard'));
+      const copy = () => { try { navigator.clipboard.writeText(text + ' ' + location.href).then(() => toast('Copied to clipboard'), () => toast('Long-press the address bar to copy the link')); } catch (e) { toast('Copy the page address to share'); } };
+      if (navigator.share) navigator.share({ title: 'Wave Rider', text, url: location.href }).catch(copy); else copy();
     },
     gift() { showAd(() => { D().gift = Date.now() + 4 * 36e5; give({ s: 2 }); audio.sfx.buy(); toast(`+2${ic('shell')}`); show('home'); }); },
     buy(b) {
@@ -170,7 +170,10 @@
     },
     claim(b) { const q = D().quests.list[+b.dataset.id], { def, v } = qProg(q); if (q.claimed || v < def.goal) return; q.claimed = true; give(def.rew); audio.sfx.buy(); toast(`+${rewardText(def.rew)}`); show('quests'); },
     toggle(b) { const d = D(), k = b.dataset.id; d[k] = !d[k]; save.save(); audio.init(); audio.refresh(); if (k === 'music' && d.music) audio.music(true); show('settings'); },
-    reset() { if (confirm('Delete ALL progress?')) { save.reset(); toast('Progress reset'); show('settings'); } },
+    reset(b) { // two-step confirmation inside the page (confirm() is unavailable in embedded viewers)
+      if (b.dataset.armed) { save.reset(); toast('Progress reset'); show('settings'); return; }
+      b.dataset.armed = '1'; b.textContent = 'Tap again to delete'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Reset'; } }, 3000);
+    },
   };
   root.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; audio.init(); (A[b.dataset.a] || (() => {}))(b); });
   pb.addEventListener('click', () => { audio.sfx.ui(); game.pause(); });
